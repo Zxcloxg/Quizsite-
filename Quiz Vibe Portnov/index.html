@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuizPeace — Learning System</title>
+  <meta name="description" content="QuizPeace — Webbasiertes Lernprogramm als Progressive Web App" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="images/icon-192.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="images/icon-192.svg" />
+
+  <!-- Google Font: Inter (clean modern) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for math rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+
+  <!-- VexFlow for music notation -->
+  <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.3/build/cjs/vexflow.js"></script>
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- CRT screen wrapper -->
+  <div class="crt" id="crt">
+
+    <!-- ===== Terminal Title Bar ===== -->
+    <header class="title-bar">
+      <div class="title-bar__dots">
+        <span class="dot dot--red"></span>
+        <span class="dot dot--yellow"></span>
+        <span class="dot dot--green"></span>
+      </div>
+      <div class="title-bar__name">QuizPeace</div>
+      <div class="title-bar__status">
+        <span class="status-indicator"></span> CONNECTED
+      </div>
+    </header>
+
+    <!-- ===== Terminal Content Area ===== -->
+    <main class="terminal">
+
+      <!-- ===== Boot Screen ===== -->
+      <div id="screen-boot">
+        <div class="boot-log" id="boot-log"></div>
+      </div>
+
+      <!-- ===== Nickname Screen ===== -->
+      <div id="screen-nickname">
+        <h1 class="app-logo">QuizPeace</h1>
+        <div class="lang-selector" id="lang-selector-nick">
+          <button type="button" class="lang-btn active" data-lang="de">DE</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="ru">RU</button>
+        </div>
+        <p class="terminal-welcome" data-i18n="nick.title">IDENTIFIKATION ERFORDERLICH</p>
+        <p class="nick-label" data-i18n="nick.label">Gib deinen Codenamen ein:</p>
+        <input type="text" id="nick-input" class="nick-input" maxlength="16" autocomplete="off" spellcheck="false" placeholder="AGENT_" />
+        <button type="button" class="restart-btn" id="nick-submit-btn" data-i18n="nick.submit">&gt; BESTÄTIGEN_</button>
+      </div>
+
+      <!-- ===== Start Screen ===== -->
+      <div id="screen-start">
+        <h1 class="app-logo">QuizPeace</h1>
+        <div class="start-toolbar">
+          <div class="lang-selector" id="lang-selector-start">
+            <button type="button" class="lang-btn active" data-lang="de">DE</button>
+            <button type="button" class="lang-btn" data-lang="en">EN</button>
+            <button type="button" class="lang-btn" data-lang="ru">RU</button>
+          </div>
+          <div class="theme-selector" id="theme-selector">
+            <span class="theme-label" data-i18n="theme.label">PHOSPHOR</span>
+            <button type="button" class="theme-dot theme-dot--green active" data-theme="green" title="Green"></button>
+            <button type="button" class="theme-dot theme-dot--amber" data-theme="amber" title="Amber"></button>
+            <button type="button" class="theme-dot theme-dot--blue" data-theme="blue" title="Blue"></button>
+          </div>
+        </div>
+        <p class="nick-greeting" id="nick-greeting"></p>
+        <p class="terminal-welcome" data-i18n="welcome">Willkommen im System. Wähle eine Datenbank zum Entschlüsseln:</p>
+
+        <div class="category-list" id="category-list">
+          <!-- Categories loaded dynamically from API -->
+        </div>
+
+        <button type="button" class="lb-open-btn" id="lb-open-btn">
+          <span class="prompt">&gt;</span>
+          <span class="cmd">SHOW</span>
+          <span class="arg">db://bestenliste</span>
+          <span class="desc" data-i18n="desc.leaderboard">// Highscores</span>
+        </button>
+        <button type="button" class="lb-open-btn" id="ach-open-btn">
+          <span class="prompt">&gt;</span>
+          <span class="cmd">SHOW</span>
+          <span class="arg">db://achievements</span>
+          <span class="desc" data-i18n="desc.achievements">// Trophäen</span>
+        </button>
+        <p class="terminal-hint" data-i18n="hint">_ Cursor bereit. Wähle einen Eintrag.</p>
+        <button type="button" class="nick-change-btn" id="nick-change-btn" data-i18n="nick.change">[NICK ÄNDERN]</button>
+      </div>
+
+      <!-- ===== Quiz Screen ===== -->
+      <div id="screen-quiz">
+        <div class="quiz-layout">
+
+          <!-- Sidebar -->
+          <aside class="quiz-sidebar">
+            <div class="sidebar-block">
+              <div class="sidebar-label" data-i18n="sidebar.module">MODUL</div>
+              <div class="sidebar-value" id="category-label">—</div>
+            </div>
+            <div class="sidebar-block">
+              <div class="sidebar-label" data-i18n="sidebar.progress">FORTSCHRITT</div>
+              <div class="sidebar-value" id="progress-text">[01/10]</div>
+              <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+              </div>
+            </div>
+            <div class="sidebar-block">
+              <div class="sidebar-label" data-i18n="sidebar.points">PUNKTE</div>
+              <div class="sidebar-value" id="score-text">0</div>
+            </div>
+            <div class="sidebar-block">
+              <div class="sidebar-label" data-i18n="sidebar.streak">STREAK</div>
+              <div class="sidebar-value" id="streak-text">0</div>
+            </div>
+            <div class="sidebar-block sidebar-status">
+              <span class="status-indicator"></span> <span data-i18n="sidebar.status">DECRYPTING...</span>
+            </div>
+            <div class="sidebar-block">
+              <button type="button" class="menu-btn" id="menu-btn" data-i18n="btn.menu">&gt; HAUPTMENÜ_</button>
+            </div>
+          </aside>
+
+          <!-- Main question area -->
+          <section class="quiz-main">
+            <div class="timer-bar" id="timer-bar">
+              <div class="timer-fill" id="timer-fill"></div>
+            </div>
+            <div class="question-card">
+              <div id="vexflow-container"></div>
+              <div class="question-text" id="question-text"></div>
+            </div>
+
+            <div class="combo-popup" id="combo-popup"></div>
+
+            <div class="answers-list" id="answers-grid"></div>
+
+            <div class="feedback" id="feedback"></div>
+            <div class="spinner" id="spinner"></div>
+            <button type="button" class="next-btn" id="next-btn" data-i18n="btn.next">&gt; WEITER_</button>
+          </section>
+
+        </div>
+      </div>
+
+      <!-- ===== Statistics Screen ===== -->
+      <div id="screen-stats">
+        <div class="stats-card">
+          <div class="stats-header"><span data-i18n="stats.title">SYSTEM REPORT</span></div>
+
+          <div class="stats-circle" id="stats-circle">
+            <span id="stats-percent">0%</span>
+          </div>
+
+          <ul class="stats-details">
+            <li>
+              <span class="label" data-i18n="stats.module">MODUL ........</span>
+              <span class="value" id="stat-category">—</span>
+            </li>
+            <li>
+              <span class="label" data-i18n="stats.questions">FRAGEN .......</span>
+              <span class="value" id="stat-total">0</span>
+            </li>
+            <li>
+              <span class="label" data-i18n="stats.correct">KORREKT ......</span>
+              <span class="value correct-val" id="stat-correct">0</span>
+            </li>
+            <li>
+              <span class="label" data-i18n="stats.wrong">FEHLER .......</span>
+              <span class="value error-val" id="stat-wrong">0</span>
+            </li>
+          </ul>
+
+          
+          <button type="button" class="restart-btn" id="lb-from-stats-btn" data-i18n="btn.leaderboard">&gt; BESTENLISTE_</button>
+          <button type="button" class="restart-btn" id="restart-btn" data-i18n="btn.back">&gt; ZURÜCK ZUM HAUPTMENÜ_</button>
+        </div>
+      </div>
+
+      <!-- ===== Leaderboard Screen ===== -->
+      <div id="screen-leaderboard">
+        <div class="stats-card">
+          <div class="stats-header"><span data-i18n="lb.title">BESTENLISTE</span></div>
+
+          <div class="lb-tabs" id="lb-tabs">
+            <button class="lb-tab active" data-tab="all" data-i18n="tab.all">GESAMT</button>
+            <!-- Category tabs loaded dynamically -->
+          </div>
+
+          <div class="lb-list" id="lb-list"></div>
+
+          
+          <button type="button" class="restart-btn" id="lb-back-btn" data-i18n="btn.back">&gt; ZURÜCK ZUM HAUPTMENÜ_</button>
+        </div>
+      </div>
+
+      <!-- ===== Achievements Screen ===== -->
+      <div id="screen-achievements">
+        <div class="stats-card">
+          <div class="stats-header"><span data-i18n="achievements">ERRUNGENSCHAFTEN</span></div>
+
+          <div class="ach-list" id="ach-list"></div>
+
+          
+          <button type="button" class="restart-btn" id="ach-back-btn" data-i18n="btn.back">&gt; ZURÜCK ZUM HAUPTMENÜ_</button>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Achievement toast popup -->
+    <div class="ach-toast" id="ach-toast"></div>
+
+    <!-- ===== Terminal Status Bar ===== -->
+    <footer class="status-bar">
+      <span>&copy; 2026 QuizPeace</span>
+      <span>HTW Dresden &nbsp;|&nbsp; Portnov Gleb &amp; Vibe Maxim</span>
+    </footer>
+
+  </div>
+
+  <!-- JS -->
+  <script src="js/i18n.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/view.js"></script>
+  <script src="js/presenter.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
